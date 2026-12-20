@@ -41,7 +41,6 @@ AbyssalAudioProcessorEditor::AbyssalAudioProcessorEditor (AbyssalAudioProcessor&
     freeze.setColour (juce::ToggleButton::textColourId, juce::Colour (0xffe5dce9));
     freeze.setColour (juce::ToggleButton::tickColourId, juce::Colour (0xffb77be0));
     freeze.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colour (0xff655b6c));
-    freeze.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
     addAndMakeVisible (freeze);
 }
 
