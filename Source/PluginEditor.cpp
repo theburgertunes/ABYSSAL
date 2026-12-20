@@ -2,79 +2,69 @@
 #include "PluginEditor.h"
 #include <cmath>
 
-class AbyssalMetalLookAndFeel : public juce::LookAndFeel_V4
+void AbyssalMetalLookAndFeel::drawRotarySlider
+    (juce::Graphics& g, int x, int y, int width, int height,
+     float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
+     juce::Slider&)
 {
-public:
-    void drawRotarySlider (juce::Graphics& g, int x, int y,
-                           int width, int height, float sliderPos,
-                           float rotaryStartAngle, float rotaryEndAngle,
-                           juce::Slider&) override
+    const float size = juce::jmin ((float)width, (float)height) * 0.72f;
+    const float cx = x + width * 0.5f;
+    const float cy = y + height * 0.48f;
+    const float r = size * 0.5f;
+
+    const float angle = rotaryStartAngle +
+        sliderPos * (rotaryEndAngle - rotaryStartAngle);
+
+    g.setColour (juce::Colours::black.withAlpha (0.8f));
+    g.fillEllipse (cx - r + 2, cy - r + 5, size, size);
+
+    g.setGradientFill (juce::ColourGradient (
+        juce::Colour (0xff888888), cx, cy - r,
+        juce::Colour (0xff171717), cx, cy + r, false));
+
+    g.fillEllipse (cx - r, cy - r, size, size);
+
+    g.setColour (juce::Colour (0xffbbbbbb));
+    g.drawEllipse (cx - r + 2, cy - r + 2,
+                   size - 4, size - 4, 1.2f);
+
+    // Machined metallic grip marks
+    for (int i = 0; i < 48; ++i)
     {
-        const float size = juce::jmin ((float) width, (float) height) * 0.72f;
-        const float cx = x + width * 0.5f;
-        const float cy = y + height * 0.48f;
-        const float r = size * 0.5f;
-        const float angle = rotaryStartAngle +
-                            sliderPos * (rotaryEndAngle - rotaryStartAngle);
+        const float a = juce::MathConstants<float>::twoPi *
+                        (float)i / 48.0f;
 
-        // Shadow
-        g.setColour (juce::Colours::black.withAlpha (0.8f));
-        g.fillEllipse (cx - r + 2, cy - r + 5, size, size);
+        g.setColour (juce::Colour (0xffcccccc).withAlpha (0.65f));
 
-        // Outer metallic bezel
-        g.setGradientFill (juce::ColourGradient (
-            juce::Colour (0xff777777), cx, cy - r,
-            juce::Colour (0xff171717), cx, cy + r, false));
-        g.fillEllipse (cx - r, cy - r, size, size);
-
-        // Machined outer ring
-        g.setColour (juce::Colour (0xffaaaaaa));
-        g.drawEllipse (cx - r + 2, cy - r + 2,
-                       size - 4, size - 4, 1.2f);
-
-        // Knurling / radial machining marks
-        for (int i = 0; i < 48; ++i)
-        {
-            const float a = juce::MathConstants<float>::twoPi *
-                            (float) i / 48.0f;
-
-            const float r1 = r * 0.88f;
-            const float r2 = r * 0.98f;
-
-            g.setColour (juce::Colour (0xffc0c0c0).withAlpha (0.65f));
-
-            g.drawLine (cx + std::cos (a) * r1,
-                        cy + std::sin (a) * r1,
-                        cx + std::cos (a) * r2,
-                        cy + std::sin (a) * r2, 1.0f);
-        }
-
-        // Recessed dial face
-        const float faceR = r * 0.82f;
-
-        g.setGradientFill (juce::ColourGradient (
-            juce::Colour (0xff444444), cx, cy - faceR,
-            juce::Colour (0xff090909), cx, cy + faceR, false));
-
-        g.fillEllipse (cx - faceR, cy - faceR,
-                       faceR * 2, faceR * 2);
-
-        g.setColour (juce::Colour (0xff888888));
-        g.drawEllipse (cx - faceR, cy - faceR,
-                       faceR * 2, faceR * 2, 1.0f);
-
-        // White position indicator
-        const float pointerLength = faceR * 0.72f;
-
-        g.setColour (juce::Colours::white);
-        g.drawLine (cx, cy,
-                    cx + std::cos (angle) * pointerLength,
-                    cy + std::sin (angle) * pointerLength, 3.0f);
-
-        g.setColour (juce::Colour (0xffeeeeee));
-        g.fillEllipse (cx - 3, cy - 3, 6, 6);
+        g.drawLine (cx + std::cos (a) * r * 0.88f,
+                    cy + std::sin (a) * r * 0.88f,
+                    cx + std::cos (a) * r * 0.98f,
+                    cy + std::sin (a) * r * 0.98f, 1.0f);
     }
-};
+
+    // Dark recessed dial
+    const float faceR = r * 0.82f;
+
+    g.setGradientFill (juce::ColourGradient (
+        juce::Colour (0xff454545), cx, cy - faceR,
+        juce::Colour (0xff080808), cx, cy + faceR, false));
+
+    g.fillEllipse (cx - faceR, cy - faceR,
+                   faceR * 2, faceR * 2);
+
+    g.setColour (juce::Colour (0xff999999));
+    g.drawEllipse (cx - faceR, cy - faceR,
+                   faceR * 2, faceR * 2, 1.0f);
+
+    // White position indicator
+    g.setColour (juce::Colours::white);
+
+    g.drawLine (cx, cy,
+                cx + std::cos (angle) * faceR * 0.72f,
+                cy + std::sin (angle) * faceR * 0.72f, 3.0f);
+
+    g.fillEllipse (cx - 3, cy - 3, 6, 6);
+}
 
 AbyssalAudioProcessorEditor::AbyssalAudioProcessorEditor
     (AbyssalAudioProcessor& p)
@@ -82,7 +72,6 @@ AbyssalAudioProcessorEditor::AbyssalAudioProcessorEditor
       freezeAttach (p.parameters, "freeze", freeze)
 {
     setSize (1000, 650);
-
     setLookAndFeel (&metalLook);
 
     title.setText ("A B Y S S A L", juce::dontSendNotification);
@@ -91,8 +80,9 @@ AbyssalAudioProcessorEditor::AbyssalAudioProcessorEditor
     title.setColour (juce::Label::textColourId, juce::Colours::white);
     addAndMakeVisible (title);
 
-    subtitle.setText ("FORGE FREQUENCY  //  DARK AMBIENT : DEGRADATION & SPACE",
-                      juce::dontSendNotification);
+    subtitle.setText (
+        "FORGE FREQUENCY  //  DARK AMBIENT : DEGRADATION & SPACE",
+        juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centred);
     subtitle.setFont (juce::Font (juce::FontOptions (10.5f)));
     subtitle.setColour (juce::Label::textColourId,
@@ -159,10 +149,8 @@ void AbyssalAudioProcessorEditor::setupSlider
 
     label.setText (name, juce::dontSendNotification);
     label.setJustificationType (juce::Justification::centred);
-    label.setFont (juce::Font (juce::FontOptions (11.5f,
-                                                  juce::Font::bold)));
-    label.setColour (juce::Label::textColourId,
-                     juce::Colours::white);
+    label.setFont (juce::Font (juce::FontOptions (11.5f, juce::Font::bold)));
+    label.setColour (juce::Label::textColourId, juce::Colours::white);
     addAndMakeVisible (label);
 }
 
@@ -170,13 +158,11 @@ void AbyssalAudioProcessorEditor::paint (juce::Graphics& g)
 {
     g.fillAll (juce::Colour (0xff101010));
 
-    auto bounds = getLocalBounds().toFloat();
-
     g.setGradientFill (juce::ColourGradient (
         juce::Colour (0xff383838), 0.0f, 0.0f,
         juce::Colour (0xff141414), 0.0f, (float)getHeight(), false));
 
-    g.fillRoundedRectangle (bounds.reduced (12.0f), 12.0f);
+    g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (12.0f), 12.0f);
 
     // Brushed metal texture
     for (int y = 15; y < getHeight() - 15; y += 3)
@@ -188,7 +174,7 @@ void AbyssalAudioProcessorEditor::paint (juce::Graphics& g)
     }
 
     // Machined panel border
-    g.setColour (juce::Colour (0xff777777));
+    g.setColour (juce::Colour (0xff888888));
     g.drawRoundedRectangle (14.0f, 14.0f,
                             (float)getWidth() - 28.0f,
                             (float)getHeight() - 28.0f,
@@ -199,18 +185,17 @@ void AbyssalAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawLine (35.0f, 105.0f,
                 (float)getWidth() - 35.0f, 105.0f, 1.0f);
 
-    // Four metal screws
-    const float screwPositions[4][2] = {
+    // Four screws
+    const float positions[4][2] = {
         {27.0f, 27.0f},
         {(float)getWidth() - 27.0f, 27.0f},
         {27.0f, (float)getHeight() - 27.0f},
-        {(float)getWidth() - 27.0f,
-         (float)getHeight() - 27.0f}
+        {(float)getWidth() - 27.0f, (float)getHeight() - 27.0f}
     };
 
-    for (auto& pos : screwPositions)
+    for (const auto& pos : positions)
     {
-        g.setColour (juce::Colour (0xff090909));
+        g.setColour (juce::Colours::black);
         g.fillEllipse (pos[0] - 5, pos[1] - 5, 10, 10);
 
         g.setColour (juce::Colour (0xffaaaaaa));
@@ -222,12 +207,12 @@ void AbyssalAudioProcessorEditor::paint (juce::Graphics& g)
 
     // Studio branding
     g.setColour (juce::Colours::white);
-    g.setFont (juce::Font (juce::FontOptions (10.0f,
-                                              juce::Font::bold)));
+    g.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
 
-    g.drawFittedText ("F O R G E   F R E Q U E N C Y   S T U D I O S",
-                      20, getHeight() - 35, getWidth() - 40, 20,
-                      juce::Justification::centred, 1);
+    g.drawFittedText (
+        "F O R G E   F R E Q U E N C Y   S T U D I O S",
+        20, getHeight() - 35, getWidth() - 40, 20,
+        juce::Justification::centred, 1);
 }
 
 void AbyssalAudioProcessorEditor::resized()
@@ -260,3 +245,4 @@ void AbyssalAudioProcessorEditor::resized()
 
     freeze.setBounds (left + 2, getHeight() - 65, 190, 27);
 }
+
