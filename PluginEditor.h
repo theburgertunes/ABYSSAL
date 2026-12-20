@@ -3,6 +3,14 @@
 #include "PluginProcessor.h"
 #include <array>
 
+class AbyssalLookAndFeel final : public juce::LookAndFeel_V4
+{
+public:
+    void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height,
+                           float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
+                           juce::Slider&) override;
+};
+
 class AbyssalAudioProcessorEditor : public juce::AudioProcessorEditor
 {
 public:
@@ -13,7 +21,8 @@ public:
 
 private:
     AbyssalAudioProcessor& audioProcessor;
-    juce::Label title, subtitle;
+    AbyssalLookAndFeel abyssalLook;
+    juce::Label title, subtitle, footer;
     juce::Slider drive, mix, crush, hp, lp, delay, feedback, space, mod;
     std::array<juce::Label, 9> knobLabels;
     juce::ToggleButton freeze { "TAPE FREEZE" };
