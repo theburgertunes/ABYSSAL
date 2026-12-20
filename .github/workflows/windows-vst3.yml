@@ -1,0 +1,27 @@
+
+name: Build ABYSSAL VST3 (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build VST3
+        run: cmake --build build --config Release
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: ABYSSAL-Windows-x64-VST3
+          path: build/ABYSSAL_artefacts/Release/VST3/ABYSSAL.vst3
+          if-no-files-found: error
