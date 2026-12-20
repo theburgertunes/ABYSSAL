@@ -1,78 +1,92 @@
 #include "PluginEditor.h"
+#include <cmath>
 
-void AbyssalLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
-                                            float sliderPos, float startAngle, float endAngle,
-                                            juce::Slider&)
+namespace
 {
-    const float size = juce::jmin ((float) width, (float) height) * 0.78f;
-    const float cx = x + width * 0.5f;
-    const float cy = y + height * 0.48f;
+    const juce::Colour black       (0xff080909);
+    const juce::Colour panel       (0xff17191a);
+    const juce::Colour steelDark   (0xff25292a);
+    const juce::Colour steelLight  (0xff858b8c);
+    const juce::Colour white       (0xfff2f3f1);
+    const juce::Colour mutedWhite  (0xffbfc3c2);
+}
+
+void AbyssalMetalLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h,
+                                                float sliderPos, float start, float end, juce::Slider&)
+{
+    const float size = juce::jmin ((float)w, (float)h) * 0.78f;
+    const float cx = x + w * 0.5f;
+    const float cy = y + h * 0.49f;
     const float r = size * 0.5f;
-    const float angle = startAngle + sliderPos * (endAngle - startAngle);
+    const float angle = start + sliderPos * (end - start);
 
-    // Machined outer rim and recessed gunmetal knob.
-    g.setColour (juce::Colour (0xff050506));
-    g.fillEllipse (cx-r-4, cy-r-4, (r+4)*2, (r+4)*2);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff777777), cx-r, cy-r,
-                                             juce::Colour (0xff090909), cx+r, cy+r, false));
-    g.fillEllipse (cx-r, cy-r, r*2, r*2);
-    g.setColour (juce::Colour (0xffa0a0a0));
-    g.drawEllipse (cx-r+1, cy-r+1, (r-2)*2, (r-2)*2, 1.2f);
-    g.setColour (juce::Colour (0xff080808));
-    g.fillEllipse (cx-r*0.83f, cy-r*0.83f, r*1.66f, r*1.66f);
+    // Soft cast shadow and machined outer bezel.
+    g.setColour (juce::Colours::black.withAlpha (0.85f));
+    g.fillEllipse (cx - r - 2.0f, cy - r + 3.0f, (r + 2.0f) * 2.0f, (r + 2.0f) * 2.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xffaeb3b2), cx-r, cy-r,
+                                             juce::Colour (0xff242829), cx+r, cy+r, false));
+    g.fillEllipse (cx-r, cy-r, r*2.0f, r*2.0f);
+    g.setColour (juce::Colour (0xff050606));
+    g.drawEllipse (cx-r+2.0f, cy-r+2.0f, (r-2.0f)*2.0f, (r-2.0f)*2.0f, 2.0f);
 
-    juce::ColourGradient face (juce::Colour (0xff424242), cx-r*0.5f, cy-r*0.8f,
-                               juce::Colour (0xff111111), cx+r*0.7f, cy+r*0.8f, true);
-    g.setGradientFill (face);
-    g.fillEllipse (cx-r*0.78f, cy-r*0.78f, r*1.56f, r*1.56f);
+    // Knurled rim: fine radial machining marks.
+    for (int i = 0; i < 48; ++i)
+    {
+        const float a = juce::MathConstants<float>::twoPi * (float)i / 48.0f;
+        const float inner = r * 0.87f, outer = r * 0.96f;
+        g.setColour ((i % 2 == 0 ? juce::Colour (0xffc1c5c4) : juce::Colour (0xff303536)).withAlpha (0.8f));
+        g.drawLine (cx + std::cos(a)*inner, cy + std::sin(a)*inner,
+                    cx + std::cos(a)*outer, cy + std::sin(a)*outer, 1.15f);
+    }
 
-    // Fine brushed-metal highlight.
-    g.setColour (juce::Colours::white.withAlpha (0.055f));
-    for (int i = -5; i <= 5; ++i)
-        g.drawLine (cx-r*0.55f+i*2.0f, cy-r*0.38f, cx+r*0.48f+i*2.0f, cy+r*0.38f, 0.45f);
+    // Recessed black dial face with a subtle metallic radial gradient.
+    const float faceR = r * 0.82f;
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff555b5b), cx-faceR*0.55f, cy-faceR,
+                                             juce::Colour (0xff101313), cx+faceR, cy+faceR, true));
+    g.fillEllipse (cx-faceR, cy-faceR, faceR*2.0f, faceR*2.0f);
+    g.setColour (juce::Colour (0xff080a0a));
+    g.drawEllipse (cx-faceR, cy-faceR, faceR*2.0f, faceR*2.0f, 1.5f);
 
-    // White position marker, with no coloured accent.
-    const float pointerLength = r * 0.76f;
-    juce::Path pointer;
-    pointer.addRoundedRectangle (-2.0f, -pointerLength, 4.0f, r*0.23f, 1.5f);
-    g.setColour (juce::Colour (0xfff0f0f0));
-    g.fillPath (pointer, juce::AffineTransform::rotation (angle).translated (cx, cy));
+    // White position arc and crisp pointer.
+    juce::Path arc;
+    arc.addCentredArc (cx, cy, r*0.73f, r*0.73f, 0.0f, start, end, true);
+    g.setColour (juce::Colour (0xff555b5c));
+    g.strokePath (arc, juce::PathStrokeType (2.0f));
+    juce::Path active;
+    active.addCentredArc (cx, cy, r*0.73f, r*0.73f, 0.0f, start, angle, true);
+    g.setColour (white);
+    g.strokePath (active, juce::PathStrokeType (2.5f));
+
+    const float pointerR = faceR * 0.70f;
+    g.setColour (white);
+    g.drawLine (cx + std::cos(angle) * faceR*0.18f, cy + std::sin(angle) * faceR*0.18f,
+                cx + std::cos(angle) * pointerR, cy + std::sin(angle) * pointerR, 3.0f);
+    g.setColour (juce::Colour (0xffd9dddc));
+    g.fillEllipse (cx-2.0f, cy-2.0f, 4.0f, 4.0f);
 }
 
 AbyssalAudioProcessorEditor::AbyssalAudioProcessorEditor (AbyssalAudioProcessor& p)
-    : AudioProcessorEditor (&p), audioProcessor (p),
-      freezeAttach (p.parameters, "freeze", freeze)
+    : AudioProcessorEditor (&p), audioProcessor (p), freezeAttach (p.parameters, "freeze", freeze)
 {
-    setSize (1000, 570);
-    setLookAndFeel (&abyssalLook);
+    setSize (1000, 650);
+    setResizable (true, true);
+    setResizeLimits (850, 560, 1300, 850);
 
-    title.setText ("A B Y S S A L", juce::dontSendNotification);
+    title.setText ("ABYSSAL", juce::dontSendNotification);
     title.setJustificationType (juce::Justification::centred);
-    title.setFont (juce::Font (juce::FontOptions (43.0f, juce::Font::bold)));
-    title.setColour (juce::Label::textColourId, juce::Colour (0xfff4f4f4));
+    title.setFont (juce::Font (juce::FontOptions (38.0f, juce::Font::bold)));
+    title.setColour (juce::Label::textColourId, white);
     addAndMakeVisible (title);
 
-    subtitle.setText ("D A R K   A M B I E N T     //     D E G R A D A T I O N   &   S P A C E", juce::dontSendNotification);
+    subtitle.setText ("DARK AMBIENT   //   DEGRADATION & SPACE", juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centred);
-    subtitle.setFont (juce::Font (juce::FontOptions (12.0f)));
-    subtitle.setColour (juce::Label::textColourId, juce::Colour (0xffeeeeee));
+    subtitle.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+    subtitle.setColour (juce::Label::textColourId, mutedWhite);
     addAndMakeVisible (subtitle);
 
-    footer.setText ("F O R G E   F R E Q U E N C Y   S T U D I O S", juce::dontSendNotification);
-    footer.setJustificationType (juce::Justification::centred);
-    footer.setFont (juce::Font (juce::FontOptions (13.0f)));
-    footer.setColour (juce::Label::textColourId, juce::Colour (0xfff0f0f0));
-    addAndMakeVisible (footer);
-
-    setupSlider (drive, knobLabels[0], "DRIVE");
-    setupSlider (mix, knobLabels[1], "MIX");
-    setupSlider (crush, knobLabels[2], "CRUSH");
-    setupSlider (hp, knobLabels[3], "HIGH-PASS");
-    setupSlider (lp, knobLabels[4], "LOW-PASS");
-    setupSlider (delay, knobLabels[5], "DELAY");
-    setupSlider (feedback, knobLabels[6], "FEEDBACK");
-    setupSlider (space, knobLabels[7], "SPACE");
-    setupSlider (mod, knobLabels[8], "DRIFT");
+    const juce::String names[] = { "DRIVE", "MIX", "CRUSH", "HIGH-PASS", "LOW-PASS", "DELAY", "FEEDBACK", "SPACE", "DRIFT" };
+    juce::Slider* sliders[] = { &drive, &mix, &crush, &hp, &lp, &delay, &feedback, &space, &mod };
+    for (int i=0; i<9; ++i) setupSlider (*sliders[i], knobLabels[(size_t)i], names[i]);
 
     driveAttach = std::make_unique<Attachment> (p.parameters, "drive", drive);
     mixAttach = std::make_unique<Attachment> (p.parameters, "mix", mix);
@@ -84,100 +98,104 @@ AbyssalAudioProcessorEditor::AbyssalAudioProcessorEditor (AbyssalAudioProcessor&
     spaceAttach = std::make_unique<Attachment> (p.parameters, "space", space);
     modAttach = std::make_unique<Attachment> (p.parameters, "mod", mod);
 
-    freeze.setColour (juce::ToggleButton::textColourId, juce::Colour (0xfff2f2f2));
-    freeze.setColour (juce::ToggleButton::tickColourId, juce::Colour (0xfff2f2f2));
-    freeze.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colour (0xff777777));
+    freeze.setColour (juce::ToggleButton::textColourId, white);
+    freeze.setColour (juce::ToggleButton::tickColourId, white);
+    freeze.setColour (juce::ToggleButton::tickDisabledColourId, mutedWhite);
+    freeze.setLookAndFeel (&metalLook);
     addAndMakeVisible (freeze);
+
+    footer.setText ("F O R G E   F R E Q U E N C Y   S T U D I O S", juce::dontSendNotification);
+    footer.setJustificationType (juce::Justification::centred);
+    footer.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+    footer.setColour (juce::Label::textColourId, white);
+    addAndMakeVisible (footer);
 }
 
 AbyssalAudioProcessorEditor::~AbyssalAudioProcessorEditor()
 {
-    setLookAndFeel (nullptr);
+    freeze.setLookAndFeel (nullptr);
+    drive.setLookAndFeel (nullptr); mix.setLookAndFeel (nullptr); crush.setLookAndFeel (nullptr);
+    hp.setLookAndFeel (nullptr); lp.setLookAndFeel (nullptr); delay.setLookAndFeel (nullptr);
+    feedback.setLookAndFeel (nullptr); space.setLookAndFeel (nullptr); mod.setLookAndFeel (nullptr);
 }
 
 void AbyssalAudioProcessorEditor::setupSlider (juce::Slider& s, juce::Label& label, const juce::String& name)
 {
     s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 94, 24);
-    s.setLookAndFeel (&abyssalLook);
-    s.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colour (0xff080808));
-    s.setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xfff2f2f2));
-    s.setColour (juce::Slider::textBoxOutlineColourId, juce::Colour (0xff777777));
+    s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 88, 22);
+    s.setLookAndFeel (&metalLook);
+    s.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colour (0xff0a0c0c));
+    s.setColour (juce::Slider::textBoxTextColourId, white);
+    s.setColour (juce::Slider::textBoxOutlineColourId, juce::Colour (0xff626969));
     s.setName (name);
     addAndMakeVisible (s);
-
     label.setText (name, juce::dontSendNotification);
     label.setJustificationType (juce::Justification::centred);
-    label.setFont (juce::Font (juce::FontOptions (14.0f, juce::Font::bold)));
-    label.setColour (juce::Label::textColourId, juce::Colour (0xfff3f3f3));
+    label.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
+    label.setColour (juce::Label::textColourId, white);
     addAndMakeVisible (label);
 }
 
 void AbyssalAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (juce::Colour (0xff050505));
     auto b = getLocalBounds().toFloat();
+    g.fillAll (black);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff303536), 0.0f, 0.0f,
+                                             juce::Colour (0xff090b0b), 0.0f, b.getHeight(), false));
+    g.fillRect (b);
 
-    // Layered matte-black brushed-metal plate.
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff292929), 0, 0,
-                                             juce::Colour (0xff090909), 0, (float)getHeight(), false));
-    g.fillRoundedRectangle (b.reduced (5.0f), 18.0f);
-    for (int y = 8; y < getHeight()-8; y += 2)
+    // Fine brushed-metal grain, neutral monochrome only.
+    for (int y=0; y<getHeight(); y+=2)
     {
-        g.setColour (juce::Colours::white.withAlpha ((y % 10 == 0) ? 0.025f : 0.009f));
-        g.drawHorizontalLine (y, 10.0f, (float)getWidth()-10.0f);
+        const float a = (y % 14 == 0) ? 0.035f : 0.010f;
+        g.setColour (juce::Colours::white.withAlpha (a));
+        g.drawHorizontalLine (y, 0.0f, (float)getWidth());
     }
+    g.setColour (juce::Colour (0xff050606));
+    g.fillRoundedRectangle (13.0f, 13.0f, b.getWidth()-26.0f, b.getHeight()-26.0f, 18.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff333839), 0.0f, 16.0f,
+                                             juce::Colour (0xff111515), 0.0f, b.getHeight()-16.0f, false));
+    g.fillRoundedRectangle (16.0f, 16.0f, b.getWidth()-32.0f, b.getHeight()-32.0f, 15.0f);
+    g.setColour (juce::Colour (0xff8b9291));
+    g.drawRoundedRectangle (16.5f, 16.5f, b.getWidth()-33.0f, b.getHeight()-33.0f, 15.0f, 1.2f);
+    g.setColour (juce::Colour (0xff070909));
+    g.drawLine (48.0f, 112.0f, b.getWidth()-48.0f, 112.0f, 1.5f);
+    g.setColour (juce::Colour (0xff737a79));
+    g.drawLine (48.0f, 113.5f, b.getWidth()-48.0f, 113.5f, 0.7f);
 
-    auto panel = b.reduced (22.0f);
-    g.setColour (juce::Colour (0xff777777));
-    g.drawRoundedRectangle (panel, 13.0f, 1.2f);
-    g.setColour (juce::Colour (0xff090909));
-    g.drawRoundedRectangle (panel.reduced (3.0f), 11.0f, 1.0f);
-
-    // Angular inset frame, monochrome machined edge.
-    juce::Path frame;
-    frame.startNewSubPath (88, 30); frame.lineTo (getWidth()-88, 30);
-    frame.lineTo (getWidth()-28, 88); frame.lineTo (getWidth()-28, getHeight()-88);
-    frame.lineTo (getWidth()-88, getHeight()-28); frame.lineTo (88, getHeight()-28);
-    frame.lineTo (28, getHeight()-88); frame.lineTo (28, 88); frame.closeSubPath();
-    g.setColour (juce::Colour (0xffa0a0a0).withAlpha (0.72f));
-    g.strokePath (frame, juce::PathStrokeType (1.1f));
-
-    // Four understated screw heads.
-    for (auto pt : { juce::Point<float>(28,28), juce::Point<float>((float)getWidth()-28,28),
-                     juce::Point<float>(28,(float)getHeight()-28),
-                     juce::Point<float>((float)getWidth()-28,(float)getHeight()-28) })
+    // Four recessed stainless fasteners.
+    const juce::Point<float> screws[] = { {34,34}, {b.getWidth()-34,34}, {34,b.getHeight()-34}, {b.getWidth()-34,b.getHeight()-34} };
+    for (auto p : screws)
     {
-        g.setColour (juce::Colour (0xff080808)); g.fillEllipse (pt.x-12, pt.y-12, 24, 24);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffaaaaaa), pt.x-7, pt.y-8,
-                                                 juce::Colour (0xff333333), pt.x+8, pt.y+9, false));
-        g.fillEllipse (pt.x-9, pt.y-9, 18, 18);
-        g.setColour (juce::Colour (0xff111111)); g.drawLine (pt.x-4, pt.y-4, pt.x+4, pt.y+4, 2.0f);
-        g.drawLine (pt.x+4, pt.y-4, pt.x-4, pt.y+4, 2.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffc1c6c5), p.x-5, p.y-5,
+                                                 juce::Colour (0xff252a2a), p.x+5, p.y+5, false));
+        g.fillEllipse (p.x-6, p.y-6, 12, 12);
+        g.setColour (juce::Colour (0xff080a0a));
+        g.drawLine (p.x-3.0f, p.y+3.0f, p.x+3.0f, p.y-3.0f, 1.2f);
     }
-
-    g.setColour (juce::Colour (0xffc7c7c7));
-    g.drawLine (55, 116, getWidth()-55, 116, 1.0f);
-    g.drawLine (55, getHeight()-43, getWidth()-55, getHeight()-43, 1.0f);
 }
 
 void AbyssalAudioProcessorEditor::resized()
 {
-    title.setBounds (70, 24, getWidth()-140, 55);
-    subtitle.setBounds (90, 78, getWidth()-180, 24);
-
-    const int cellW = 166, cellH = 178, gap = 22;
-    const int left = 43, top = 128;
+    const int w=getWidth(), h=getHeight();
+    title.setBounds (45, 28, w-90, 48);
+    subtitle.setBounds (45, 76, w-90, 22);
+    const int margin=42, gap=12;
+    const int cellW=(w-2*margin-4*gap)/5;
+    const int knobH=155;
     juce::Slider* sliders[] = { &drive, &mix, &crush, &hp, &lp, &delay, &feedback, &space, &mod };
-    for (int i = 0; i < 9; ++i)
+    for (int i=0; i<9; ++i)
     {
-        const int row = i / 5;
-        const int col = i % 5;
-        const int x = left + col * (cellW + gap);
-        const int y = top + row * (cellH + 10);
+        const int row=i<5 ? 0 : 1;
+        const int col=i<5 ? i : i-5;
+        const int rowCount=row==0 ? 5 : 4;
+        const int rowWidth=rowCount*cellW+(rowCount-1)*gap;
+        const int left=(w-rowWidth)/2;
+        const int x=left+col*(cellW+gap);
+        const int y=row==0 ? 130 : 365;
         knobLabels[(size_t)i].setBounds (x, y, cellW, 24);
-        sliders[i]->setBounds (x, y + 22, cellW, 145);
+        sliders[i]->setBounds (x+3, y+23, cellW-6, knobH);
     }
-    freeze.setBounds (82, getHeight()-66, 220, 30);
-    footer.setBounds (getWidth()/2-230, getHeight()-42, 460, 24);
+    freeze.setBounds (margin+8, h-86, 190, 28);
+    footer.setBounds (220, h-84, w-440, 26);
 }

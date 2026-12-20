@@ -3,7 +3,7 @@
 #include "PluginProcessor.h"
 #include <array>
 
-class AbyssalLookAndFeel final : public juce::LookAndFeel_V4
+class AbyssalMetalLookAndFeel final : public juce::LookAndFeel_V4
 {
 public:
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height,
@@ -15,13 +15,13 @@ class AbyssalAudioProcessorEditor : public juce::AudioProcessorEditor
 {
 public:
     explicit AbyssalAudioProcessorEditor (AbyssalAudioProcessor&);
-    ~AbyssalAudioProcessorEditor() override = default;
+    ~AbyssalAudioProcessorEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
     AbyssalAudioProcessor& audioProcessor;
-    AbyssalLookAndFeel abyssalLook;
+    AbyssalMetalLookAndFeel metalLook;
     juce::Label title, subtitle, footer;
     juce::Slider drive, mix, crush, hp, lp, delay, feedback, space, mod;
     std::array<juce::Label, 9> knobLabels;
